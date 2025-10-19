@@ -1,0 +1,29 @@
+defmodule AlbumExample.Application do
+  @moduledoc """
+  The AlbumExample Application.
+  """
+
+  use Application
+
+  @impl true
+  def start(_type, _args) do
+    children = [
+      # Start the Telemetry supervisor
+      AlbumExample.Telemetry,
+      # Start the Ecto repository
+      AlbumExample.Repo,
+      # Start the HTTP endpoint
+      {Plug.Cowboy, scheme: :http, plug: AlbumExample.Router, options: cowboy_options()}
+    ]
+
+    # See https://hexdocs.pm/elixir/Supervisor.html
+    # for other strategies and supported options
+    opts = [strategy: :one_for_one, name: AlbumExample.Supervisor]
+    Supervisor.start_link(children, opts)
+  end
+
+  defp cowboy_options do
+    port = System.get_env("SERVER_PORT", "3000") |> String.to_integer()
+    [port: port]
+  end
+end

@@ -1,0 +1,206 @@
+# Album Example - Elixir Edition
+
+A RESTful API for managing music albums built with Elixir and the Plug framework.
+
+## Features
+
+- CRUD operations for albums
+- Input validation
+- PostgreSQL database integration with Ecto
+- Health check endpoints
+- Docker containerization with Alpine Linux
+- Environment-driven configuration
+
+## Tech Stack
+
+- Framework: Plug/Cowboy (lightweight web framework)
+- Database: PostgreSQL with Ecto
+- Runtime: Elixir 1.18.4 / OTP 28
+- Containerization: Docker (Alpine runtime)
+- Configuration: Environment variables with .env support
+
+## Quick Start
+
+### Local Development
+
+1. Prerequisites:
+   - Elixir 1.18+
+   - PostgreSQL 18
+   - Docker (optional, for containerization)
+
+2. Setup:
+```bash
+# Copy example env and edit
+cp .env.example .env
+# Edit .env with your database credentials
+
+# Get dependencies
+mix deps.get
+
+# Apply schema (example)
+psql $DATABASE_URL -f database/schema/001_add_album.sql
+
+# Insert initial data if needed
+psql $DATABASE_URL -f database/seeds/001_insert_albums.sql
+
+# Run the application locally
+make dev
+
+# Or for production release
+make release-run
+```
+
+3. API Endpoints:
+- `GET /album/index` - List all albums
+- `POST /album/add` - Create new album
+- `POST /album/edit/{id}` - Update album
+- `POST /album/delete` - Delete album
+- `GET /health` - Liveness check
+- `GET /ready` - Readiness check
+
+## Production Deployment
+
+### Production Release (Standalone Binary)
+
+Build a standalone executable for production deployment:
+
+```bash
+# Build production release
+make release
+
+# Build and run production release
+make release-run
+
+# DEVELOPMENT/DEMO ONLY: Run with .env file (NOT for production!)
+make demo-start
+
+# Or manually run the built release
+_build/prod/rel/album_example/bin/album_example start
+
+# Run in background (daemon mode)
+_build/prod/rel/album_example/bin/album_example daemon
+
+# Interactive console
+_build/prod/rel/album_example/bin/album_example console
+```
+
+⚠️ **Important:** The `make demo-start` command is for development and demonstration purposes only. Production environments should use proper environment variable injection through Docker, Kubernetes, systemd, or cloud platform native methods.
+
+The release creates a self-contained executable that includes the Erlang runtime and all dependencies, making it easy to deploy without installing Elixir/Erlang on the target machine.
+
+### Container Deployment (recommended: CI/CD → Kubernetes)
+
+This project is intended to be packaged via a CI/CD pipeline and deployed to Kubernetes (preferred production flow). The CI system should build the container image, run tests, push the image to your registry, and apply k8s manifests or trigger your release system.
+
+For local/testing use you can still build and run the Docker image:
+
+```bash
+# Build local image (for testing)
+make docker-build
+
+# Build multi-arch and push (requires buildx and configured registry)
+make docker-build-multiarch
+
+# Push image
+make docker-push
+```
+
+### Kubernetes
+Kubernetes manifests are included under `k8s/`, but deployment is not handled by Makefile in this repo. Apply manifests manually or via your CI/CD:
+
+```bash
+# Deploy using kubectl
+kubectl apply -f k8s/
+
+# Check resources
+kubectl get all -l app=album-example-elixir
+```
+
+## Development
+
+### Available Make targets
+- `make dev` — Run in development mode
+- `make build` — Build the project
+- `make release` — Build production release
+- `make release-run` — Build and run production release  
+- `make demo-start` — Demo start with .env (DEVELOPMENT ONLY!)
+- `make test` — Run tests
+- `make docker-build` — Build Docker image (local)
+- `make docker-build-multiarch` — Build & push multi-arch image (requires buildx)
+- `make docker-push` — Push image to registry
+- `make docker-clean` — Clean Docker resources
+- `make version-info` — Show configured versions
+- `make help` — Show all targets
+
+### Code Quality
+```bash
+mix format
+mix credo          # Static code analysis (if installed)
+mix test
+```
+
+### Quick API Test
+```bash
+# Test the API (server must be running)
+./scripts/test-api.sh
+
+# Test with custom host
+./scripts/test-api.sh localhost:3000
+```
+
+## Configuration
+
+The application uses environment variables:
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `DATABASE_URL` | PostgreSQL connection string | Required |
+| `SERVER_HOST`  | Server bind address | `localhost` |
+| `SERVER_PORT`  | Server port | `3000` |
+| `LOG_LEVEL`    | Log level (debug, info, warn, error) | `info` |
+| `ENABLE_LOGGING` | Enable/disable logging | `true` |
+| `ENABLE_ECTO_QUERY_LOG` | Enable SQL query logging | `false` |
+
+## Project Structure
+
+```
+├── lib/
+│   └── album_example/
+│       ├── application.ex         # Application supervisor
+│       ├── repo.ex               # Database repository
+│       ├── contexts/
+│       │   └── album.ex          # Business logic context
+│       ├── schemas/
+│       │   └── album.ex          # Album schema
+│       ├── controllers/
+│       │   ├── album_controller.ex  # Album API controller
+│       │   └── health_controller.ex # Health check controller
+│       └── routes/
+│           └── router.ex         # Main router
+├── config/
+│   ├── config.exs                # Base configuration
+│   └── runtime.exs               # Runtime configuration
+├── database/                     # schema and seed SQL
+│   ├── schema/
+│   │   └── 001_add_album.sql     # Database schema
+│   └── seeds/
+│       └── 001_insert_albums.sql # Sample data
+├── k8s/                          # Kubernetes manifests
+├── scripts/                      # helper scripts (test-api.sh, etc.)
+├── mix.exs                       # Project definition
+├── Dockerfile
+└── Makefile
+```
+
+## Notes
+
+- The application uses raw SQL files for database schema instead of Ecto migrations for better enterprise compatibility.
+- Missing: centralized logging integration (structured JSON logs to stdout) and distributed tracing (OpenTelemetry / OTLP) are not yet integrated. These should be added before production deployment.
+
+## Contributing
+
+Fork → feature branch → tests & format → PR.
+
+## License
+
+MIT
