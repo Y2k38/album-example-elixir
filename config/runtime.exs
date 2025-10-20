@@ -10,27 +10,7 @@ unless database_url do
   raise "DATABASE_URL environment variable is required!"
 end
 
-maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
-
-config :album_example, AlbumExample.Repo,
-  url: database_url,
-  pool_size: String.to_integer(System.get_env("DB_MAX_CONNECTIONS") || "20"),
-  timeout: String.to_integer(System.get_env("DB_TIMEOUT_SECONDS") || "5") * 1000,
-  socket_options: maybe_ipv6
-
-# Ecto Query Logging Configuration
-enable_ecto_logs = case String.downcase(System.get_env("ENABLE_ECTO_LOGS") || "true") do
-  "true" -> :debug
-  "false" -> false
-  "0" -> false
-  "no" -> false
-  _ -> :debug
-end
-
-config :album_example, AlbumExample.Repo,
-  log: enable_ecto_logs
-
-# Server Configuration
+    # Database configuration is now handled directly in Database module# Server Configuration
 server_host = System.get_env("SERVER_HOST") || "0.0.0.0"
 server_port = System.get_env("SERVER_PORT") || "3000"
 

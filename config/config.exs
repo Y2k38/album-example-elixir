@@ -18,18 +18,9 @@ if File.exists?(".env") do
   end
 end
 
-# General application configuration
-config :album_example,
-  ecto_repos: [AlbumExample.Repo],
-  generators: [timestamp_type: :utc_datetime]
-
 # Configures Elixir's Logger
 config :logger, :console,
-  format: "$time $metadata[$level] $message\n",
-  metadata: [:request_id]
-
-# Use Jason for JSON parsing
-config :jason, :json_library, Jason
+  format: "$time [$level] $message\n"
 
 # Import runtime configuration
 import_config "runtime.exs"

@@ -8,10 +8,10 @@ defmodule AlbumExample.Application do
   @impl true
   def start(_type, _args) do
     children = [
-      # Start the Telemetry supervisor
+      # Start telemetry supervisor for monitoring
       AlbumExample.Telemetry,
-      # Start the Ecto repository
-      AlbumExample.Repo,
+      # Start the database connection pool
+      AlbumExample.Database,
       # Start the HTTP endpoint
       {Plug.Cowboy, scheme: :http, plug: AlbumExample.Router, options: cowboy_options()}
     ]

@@ -3,7 +3,7 @@ defmodule AlbumExample.Controllers.HealthController do
   Health check controller
   """
 
-  alias AlbumExample.Repo
+  alias AlbumExample.Database
 
   def health(_conn, _params) do
     {:ok, %{
@@ -15,11 +15,11 @@ defmodule AlbumExample.Controllers.HealthController do
   end
 
   def ready(_conn, _params) do
-    case Repo.query("SELECT 1") do
+    case Database.query("SELECT 1") do
       {:ok, _} ->
-        {:ok, "ready"}
+        {:ok, %{status: "ready", database: "connected"}}
       {:error, _} ->
-        {:error, 503, "not ready"}
+        {:error, 503, "Database connection failed"}
     end
   end
 end

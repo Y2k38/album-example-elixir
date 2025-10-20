@@ -25,17 +25,16 @@ defmodule AlbumExample.MixProject do
     [
       # Web server
       {:plug_cowboy, "~> 2.7"},
-      {:plug, "~> 1.16"},
+      {:plug, "~> 1.18"},
       {:jason, "~> 1.4"},
 
-      # Database
-      {:ecto_sql, "~> 3.12"},
-      {:postgrex, "~> 0.19"},
+      # Database - lightweight SQL only (no ORM)
+      {:postgrex, "~> 0.21"},
 
-      # Logging and telemetry
-      {:telemetry, "~> 1.2"},
-      {:telemetry_poller, "~> 1.1"},
-      {:telemetry_metrics, "~> 1.0"},
+      # Telemetry for VM monitoring
+      {:telemetry, "~> 1.3"},
+      {:telemetry_poller, "~> 1.3"},
+      {:telemetry_metrics, "~> 1.1"},
 
       # Development and test
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false}

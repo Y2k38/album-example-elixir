@@ -6,15 +6,17 @@ A RESTful API for managing music albums built with Elixir and the Plug framework
 
 - CRUD operations for albums
 - Input validation
-- PostgreSQL database integration with Ecto
+- PostgreSQL database integration with direct SQL queries
 - Health check endpoints
+- VM and system telemetry monitoring
 - Docker containerization with Alpine Linux
 - Environment-driven configuration
 
 ## Tech Stack
 
 - Framework: Plug/Cowboy (lightweight web framework)
-- Database: PostgreSQL with Ecto
+- Database: PostgreSQL with Postgrex (direct SQL, no ORM)
+- Monitoring: Telemetry (VM and system metrics)
 - Runtime: Elixir 1.18.4 / OTP 28
 - Containerization: Docker (Alpine runtime)
 - Configuration: Environment variables with .env support
@@ -88,6 +90,18 @@ _build/prod/rel/album_example/bin/album_example console
 
 The release creates a self-contained executable that includes the Erlang runtime and all dependencies, making it easy to deploy without installing Elixir/Erlang on the target machine.
 
+#### Performance Testing
+
+For performance testing, you can disable telemetry to avoid monitoring overhead:
+
+```bash
+# In your .env file
+ENABLE_TELEMETRY=false
+
+# Or set environment variable directly
+ENABLE_TELEMETRY=false make release-run
+```
+
 ### Container Deployment (recommended: CI/CD → Kubernetes)
 
 This project is intended to be packaged via a CI/CD pipeline and deployed to Kubernetes (preferred production flow). The CI system should build the container image, run tests, push the image to your registry, and apply k8s manifests or trigger your release system.
@@ -159,42 +173,45 @@ The application uses environment variables:
 | `SERVER_PORT`  | Server port | `3000` |
 | `LOG_LEVEL`    | Log level (debug, info, warn, error) | `info` |
 | `ENABLE_LOGGING` | Enable/disable logging | `true` |
-| `ENABLE_ECTO_QUERY_LOG` | Enable SQL query logging | `false` |
+| `ENABLE_TELEMETRY` | Enable VM and system monitoring | `true` |
 
 ## Project Structure
 
 ```
 ├── lib/
 │   └── album_example/
-│       ├── application.ex         # Application supervisor
-│       ├── repo.ex               # Database repository
-│       ├── contexts/
-│       │   └── album.ex          # Business logic context
-│       ├── schemas/
-│       │   └── album.ex          # Album schema
+│       ├── application.ex            # Application supervisor
+│       ├── database.ex               # Database connection pool (Postgrex)
+│       ├── telemetry.ex              # VM and system monitoring
+│       ├── router.ex                 # Main HTTP router
 │       ├── controllers/
-│       │   ├── album_controller.ex  # Album API controller
-│       │   └── health_controller.ex # Health check controller
+│       │   ├── album_controller.ex   # Album API controller (direct SQL)
+│       │   └── health_controller.ex  # Health check controller
 │       └── routes/
-│           └── router.ex         # Main router
+│           ├── album.ex              # Album routes
+│           └── k8s.ex                # Health check routes
 ├── config/
-│   ├── config.exs                # Base configuration
-│   └── runtime.exs               # Runtime configuration
-├── database/                     # schema and seed SQL
+│   ├── config.exs                    # Base configuration
+│   └── runtime.exs                   # Runtime configuration
+├── database/                         # Raw SQL files
 │   ├── schema/
-│   │   └── 001_add_album.sql     # Database schema
+│   │   └── 001_add_album.sql         # Database schema
 │   └── seeds/
-│       └── 001_insert_albums.sql # Sample data
-├── k8s/                          # Kubernetes manifests
-├── scripts/                      # helper scripts (test-api.sh, etc.)
-├── mix.exs                       # Project definition
+│       └── 001_insert_albums.sql     # Sample data
+├── k8s/                              # Kubernetes manifests
+├── scripts/                          # Helper scripts (start-with-env.sh, etc.)
+├── mix.exs                           # Project definition
+├── mix.lock                          # Dependency lock file
+├── .dockerignore                     # Docker ignore patterns
+├── .env.example                      # Environment template
 ├── Dockerfile
 └── Makefile
 ```
 
 ## Notes
 
-- The application uses raw SQL files for database schema instead of Ecto migrations for better enterprise compatibility.
+- The application uses raw SQL files for database schema instead of migrations for better enterprise compatibility.
+- Built-in telemetry provides VM monitoring (memory, processes, connection pools) essential for production operations.
 - Missing: centralized logging integration (structured JSON logs to stdout) and distributed tracing (OpenTelemetry / OTLP) are not yet integrated. These should be added before production deployment.
 
 ## Contributing

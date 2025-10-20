@@ -1,30 +1,29 @@
 defmodule AlbumExample.Router do
+  @moduledoc """
+  Main HTTP router for Album API
+  """
+
   use Plug.Router
+  require Logger
 
-  alias AlbumExample.Routes.{HealthRoutes, AlbumRoutes}
+  alias AlbumExample.Routes.{Album, K8s}
 
-  plug Plug.Logger
   plug :match
-  plug Plug.Parsers, parsers: [:json], json_decoder: Jason
+  plug Plug.Parsers,
+    parsers: [:json],
+    pass: ["application/json"],
+    json_decoder: Jason
   plug :dispatch
 
-  # Health check route
-  get "/health" do
-    HealthRoutes.call(conn, :health)
-  end
+  # Forward album routes to Album router
+  forward "/album", to: Album
 
-  # Ready check route
-  get "/ready" do
-    HealthRoutes.call(conn, :ready)
-  end
+  # Forward health check routes to K8s router
+  forward "/health", to: K8s, strip: ["health"]
+  forward "/ready", to: K8s, strip: ["ready"]
 
-  # Album routes - forward everything under /album to AlbumRoutes
-  forward "/album", to: AlbumRoutes
-
-  # Catch-all for undefined routes
+  # Catch all
   match _ do
-    conn
-    |> put_resp_content_type("application/json")
-    |> send_resp(404, Jason.encode!(%{error: "Not found"}))
+    send_resp(conn, 404, Jason.encode!(%{error: "Not Found"}))
   end
 end

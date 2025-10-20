@@ -1,0 +1,34 @@
+# Git
+.git
+.gitignore
+
+# Documentation
+*.md
+docs/
+
+# Development files
+.env
+.env.example
+
+# Build artifacts
+_build/
+deps/
+.mix/
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Kubernetes manifests
+k8s/
+
+# Scripts
+scripts/
+
+# Elixir specific
+.elixir_ls/
+erl_crash.dump
