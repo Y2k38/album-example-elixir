@@ -8,8 +8,8 @@ OTP_VERSION = 28
 ALPINE_VERSION = 3.22.2
 
 # Development
-.PHONY: dev
-dev:
+.PHONY: run
+run:
 	mix run --no-halt
 
 .PHONY: build
@@ -20,20 +20,11 @@ build:
 release:
 	MIX_ENV=prod mix release
 
-.PHONY: release-run
-release-run:
-	MIX_ENV=prod mix release
-	_build/prod/rel/album_example/bin/album_example start
-
-.PHONY: demo-start
-demo-start:
-	@echo "⚠️  WARNING: This is for development/demo only!"
-	@echo "DO NOT use in production environments!"
-	@./scripts/start-with-env.sh
-
 .PHONY: test
 test:
-	mix test# Docker operations
+	mix test
+
+# Docker operations
 .PHONY: docker-build
 docker-build:
 	docker build -t $(IMAGE_NAME):$(IMAGE_TAG) .
@@ -54,11 +45,9 @@ docker-clean:
 .PHONY: help
 help:
 	@echo "Available commands:"
-	@echo "  dev                  - Run in development mode"
+	@echo "  run                  - Run in development mode"
 	@echo "  build                - Build the project"
 	@echo "  release              - Build production release"
-	@echo "  release-run          - Build and run production release"
-	@echo "  demo-start           - Demo start with .env (DEV ONLY!)"
 	@echo "  test                 - Run tests"
 	@echo "  docker-build         - Build Docker image"
 	@echo "  docker-build-multiarch - Build multi-architecture image"

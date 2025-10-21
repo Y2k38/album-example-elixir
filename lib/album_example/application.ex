@@ -7,6 +7,9 @@ defmodule AlbumExample.Application do
 
   @impl true
   def start(_type, _args) do
+    # Load runtime configuration
+    AlbumExample.ConfigLoader.load_config()
+
     children = [
       # Start telemetry supervisor for monitoring
       AlbumExample.Telemetry,

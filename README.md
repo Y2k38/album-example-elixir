@@ -10,7 +10,7 @@ A RESTful API for managing music albums built with Elixir and the Plug framework
 - Health check endpoints
 - VM and system telemetry monitoring
 - Docker containerization with Alpine Linux
-- Environment-driven configuration
+- **Dynamic runtime configuration** with multi-source support
 
 ## Tech Stack
 
@@ -19,7 +19,50 @@ A RESTful API for managing music albums built with Elixir and the Plug framework
 - Monitoring: Telemetry (VM and system metrics)
 - Runtime: Elixir 1.18.4 / OTP 28
 - Containerization: Docker (Alpine runtime)
-- Configuration: Environment variables with .env support
+- **Configuration: Dynamic runtime loading** (.env files + environment variables)
+
+## Configuration Architecture
+
+This application uses a **modern dynamic configuration system** that loads settings at runtime:
+
+### Configuration Sources (Priority Order)
+1. **Environment Variables** (Highest priority - production)
+2. **.env Files** (Development friendly - local override)
+
+### Supported Variables
+```bash
+# Database (Required)
+DATABASE_URL=postgresql://user:pass@host:5432/db
+
+# Server Settings
+SERVER_HOST=localhost          # Default: "0.0.0.0"
+SERVER_PORT=3000              # Default: "3000"
+
+# Logging
+LOG_LEVEL=debug               # Default: "info" (debug/info/warning/error)
+ENABLE_LOGGING=true           # Default: "true" (true/false/1/0/yes/no)
+```
+
+### Development Setup
+```bash
+# Copy example environment file and customize
+cp .env.example .env
+# Edit .env with your database credentials
+
+# Run application (automatically loads .env)
+make run
+```
+
+### Production Deployment
+```bash
+# Set environment variables (override any .env file)
+export DATABASE_URL=postgresql://prod_user:pass@prod_host:5432/prod_db
+export LOG_LEVEL=info
+export ENABLE_LOGGING=true
+
+# Run application
+./album_example start
+```
 
 ## Quick Start
 
@@ -32,7 +75,7 @@ A RESTful API for managing music albums built with Elixir and the Plug framework
 
 2. Setup:
 ```bash
-# Copy example env and edit
+# Copy example environment file and customize
 cp .env.example .env
 # Edit .env with your database credentials
 
@@ -46,10 +89,7 @@ psql $DATABASE_URL -f database/schema/001_add_album.sql
 psql $DATABASE_URL -f database/seeds/001_insert_albums.sql
 
 # Run the application locally
-make dev
-
-# Or for production release
-make release-run
+make run
 ```
 
 3. API Endpoints:
@@ -70,12 +110,6 @@ Build a standalone executable for production deployment:
 # Build production release
 make release
 
-# Build and run production release
-make release-run
-
-# DEVELOPMENT/DEMO ONLY: Run with .env file (NOT for production!)
-make demo-start
-
 # Or manually run the built release
 _build/prod/rel/album_example/bin/album_example start
 
@@ -86,7 +120,7 @@ _build/prod/rel/album_example/bin/album_example daemon
 _build/prod/rel/album_example/bin/album_example console
 ```
 
-⚠️ **Important:** The `make demo-start` command is for development and demonstration purposes only. Production environments should use proper environment variable injection through Docker, Kubernetes, systemd, or cloud platform native methods.
+⚠️ **Important:** Production environments should use proper environment variable injection through Docker, Kubernetes, systemd, or cloud platform native methods.
 
 The release creates a self-contained executable that includes the Erlang runtime and all dependencies, making it easy to deploy without installing Elixir/Erlang on the target machine.
 
@@ -99,7 +133,7 @@ For performance testing, you can disable telemetry to avoid monitoring overhead:
 ENABLE_TELEMETRY=false
 
 # Or set environment variable directly
-ENABLE_TELEMETRY=false make release-run
+ENABLE_TELEMETRY=false make run
 ```
 
 ### Container Deployment (recommended: CI/CD → Kubernetes)
@@ -133,11 +167,9 @@ kubectl get all -l app=album-example-elixir
 ## Development
 
 ### Available Make targets
-- `make dev` — Run in development mode
+- `make run` — Run in development mode
 - `make build` — Build the project
 - `make release` — Build production release
-- `make release-run` — Build and run production release  
-- `make demo-start` — Demo start with .env (DEVELOPMENT ONLY!)
 - `make test` — Run tests
 - `make docker-build` — Build Docker image (local)
 - `make docker-build-multiarch` — Build & push multi-arch image (requires buildx)
@@ -181,6 +213,7 @@ The application uses environment variables:
 ├── lib/
 │   └── album_example/
 │       ├── application.ex            # Application supervisor
+│       ├── config.exs                # Dynamic runtime configuration
 │       ├── database.ex               # Database connection pool (Postgrex)
 │       ├── telemetry.ex              # VM and system monitoring
 │       ├── router.ex                 # Main HTTP router
@@ -190,9 +223,6 @@ The application uses environment variables:
 │       └── routes/
 │           ├── album.ex              # Album routes
 │           └── k8s.ex                # Health check routes
-├── config/
-│   ├── config.exs                    # Base configuration
-│   └── runtime.exs                   # Runtime configuration
 ├── database/                         # Raw SQL files
 │   ├── schema/
 │   │   └── 001_add_album.sql         # Database schema
