@@ -6,7 +6,7 @@ defmodule AlbumExample.ConfigLoader do
   Dynamic configuration loader supporting:
   - Local .env files
   - Environment variables (highest priority)
-  
+
   NOTE: For maximum performance, consider using compile-time config for production
   """
 
@@ -19,7 +19,7 @@ defmodule AlbumExample.ConfigLoader do
       load_dynamic_config()
     end
   end
-  
+
   defp load_dynamic_config do
     # Load configuration from sources in priority order
     config = %{}
@@ -34,7 +34,6 @@ defmodule AlbumExample.ConfigLoader do
 
     IO.puts("✓ Runtime configuration loaded from #{inspect(config[:sources])}")
     config
-  end
   end
 
   # Load from .env file (lowest priority)
