@@ -6,9 +6,21 @@ defmodule AlbumExample.ConfigLoader do
   Dynamic configuration loader supporting:
   - Local .env files
   - Environment variables (highest priority)
+  
+  NOTE: For maximum performance, consider using compile-time config for production
   """
 
   def load_config do
+    # Skip dynamic loading in production if compile-time config is preferred
+    if Application.get_env(:album_example, :use_compile_time_config, false) do
+      IO.puts("✓ Using compile-time configuration")
+      %{sources: ["compile-time"]}
+    else
+      load_dynamic_config()
+    end
+  end
+  
+  defp load_dynamic_config do
     # Load configuration from sources in priority order
     config = %{}
     |> load_from_env_file()
@@ -16,11 +28,13 @@ defmodule AlbumExample.ConfigLoader do
     # TODO: |> load_from_url()        # Remote config from URL
     # TODO: |> load_from_etcd()       # Configuration center (etcd/consul)
 
-    # Apply configuration
+        # Apply configuration
     apply_logger_config(config)
     apply_database_config(config)
 
     IO.puts("✓ Runtime configuration loaded from #{inspect(config[:sources])}")
+    config
+  end
   end
 
   # Load from .env file (lowest priority)
@@ -65,10 +79,11 @@ defmodule AlbumExample.ConfigLoader do
   defp parse_env_content(content) do
     content
     |> String.split("\n", trim: true)
+    |> Enum.reject(&String.starts_with?(&1, "#"))
     |> Enum.reduce(%{}, fn line, acc ->
       case String.split(line, "=", parts: 2) do
         [key, value] when key != "" and value != "" ->
-          Map.put(acc, String.to_atom(String.trim(key)), String.trim(value))
+          Map.put(acc, String.to_atom(String.downcase(String.trim(key))), String.trim(value))
         _ -> acc
       end
     end)
@@ -104,6 +119,15 @@ defmodule AlbumExample.ConfigLoader do
 
     # Store for later use by Database module
     System.put_env("DATABASE_URL", database_url)
+
+    # Set other database configurations if present
+    if db_max_connections = config[:db_max_connections] do
+      System.put_env("DB_MAX_CONNECTIONS", db_max_connections)
+    end
+
+    if db_timeout_seconds = config[:db_timeout_seconds] do
+      System.put_env("DB_TIMEOUT_SECONDS", db_timeout_seconds)
+    end
   end
 
   defp parse_boolean(value) when is_binary(value) do
