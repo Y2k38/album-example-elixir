@@ -52,8 +52,8 @@ The application loads configuration from **only ONE source** at a time, selected
 |----------|----------|---------|-------------|
 | **Database** | | | |
 | `DATABASE_URL` | **Yes** | - | PostgreSQL connection string<br>Format: `postgresql://user:pass@host:port/database` |
-| `DB_MAX_CONNECTIONS` | No | `20` | Database connection pool size |
-| `DB_TIMEOUT_SECONDS` | No | `5` | Database query timeout (seconds) |
+| `DB_MAX_CONNECTIONS` | No | `10` | Database connection pool size |
+| `DB_TIMEOUT_SECONDS` | No | `30` | Database query timeout (seconds) |
 | **Server** | | | |
 | `SERVER_HOST` | No | `0.0.0.0` | Server bind address |
 | `SERVER_PORT` | No | `3000` | Server listening port |

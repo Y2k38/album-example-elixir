@@ -112,8 +112,8 @@ db_config = [
   username: username,
   password: password,
   database: String.trim_leading(uri.path || "/postgres", "/"),
-  pool_size: String.to_integer(raw_config[:db_max_connections] || "20"),
-  timeout: String.to_integer(raw_config[:db_timeout_seconds] || "5") * 1000,
+  pool_size: String.to_integer(raw_config[:db_max_connections] || "10"),
+  timeout: String.to_integer(raw_config[:db_timeout_seconds] || "30") * 1000,
   queue_target: 5000,
   queue_interval: 1000
 ]
