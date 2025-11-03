@@ -23,46 +23,108 @@ A RESTful API for managing music albums built with Elixir and the Plug framework
 
 ## Configuration Architecture
 
-This application uses a **modern dynamic configuration system** that loads settings at runtime:
+This application uses a **modern dynamic configuration system** that loads settings at runtime from multiple sources.
 
-### Configuration Sources (Priority Order)
-1. **Environment Variables** (Highest priority - production)
-2. **.env Files** (Development friendly - local override)
+### Configuration Sources (Mutually Exclusive)
 
-### Supported Variables
+The application loads configuration from **only ONE source** at a time, selected by priority:
+
+1. **Environment Variables** (Highest Priority)
+   - Recommended for production, Docker, Kubernetes
+   - If `DATABASE_URL` environment variable is set, all config comes from environment variables
+   - Other sources are ignored
+   
+2. **etcd/Consul** (Medium Priority)  
+   - Centralized configuration management
+   - Activated by setting `ETCD_CONFIG_URL` environment variable
+   - Falls back to .env file if etcd is not available
+   
+3. **.env File** (Lowest Priority)
+   - Local development convenience
+   - Automatically searched in: project root, current directory, or `$RELEASE_ROOT/.env`
+   - Only used if no environment variables are set
+
+**Important**: These are mutually exclusive. When environment variables are set, the .env file is completely ignored.
+
+### Supported Configuration Variables
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| **Database** | | | |
+| `DATABASE_URL` | **Yes** | - | PostgreSQL connection string<br>Format: `postgresql://user:pass@host:port/database` |
+| `DB_MAX_CONNECTIONS` | No | `20` | Database connection pool size |
+| `DB_TIMEOUT_SECONDS` | No | `5` | Database query timeout (seconds) |
+| **Server** | | | |
+| `SERVER_HOST` | No | `0.0.0.0` | Server bind address |
+| `SERVER_PORT` | No | `3000` | Server listening port |
+| **Logging** | | | |
+| `LOG_LEVEL` | No | `info` | Log level: `debug`, `info`, `warning`, `error` |
+| `ENABLE_LOGGING` | No | `true` | Master logging switch: `true`, `false`, `1`, `0`, `yes`, `no` |
+| **Telemetry** | | | |
+| `ENABLE_TELEMETRY` | No | `true` | Enable VM and system monitoring |
+| **Application** | | | |
+| `APP_NAME` | No | `album-example` | Application name (metadata) |
+| `APP_VERSION` | No | `0.1.0` | Application version (metadata) |
+| **Advanced** | | | |
+| `ETCD_CONFIG_URL` | No | - | etcd endpoint URL (enables etcd config mode) |
+
+### Development Setup (Using .env File)
+
 ```bash
-# Database (Required)
-DATABASE_URL=postgresql://user:pass@host:5432/db
-
-# Server Settings
-SERVER_HOST=localhost          # Default: "0.0.0.0"
-SERVER_PORT=3000              # Default: "3000"
-
-# Logging
-LOG_LEVEL=debug               # Default: "info" (debug/info/warning/error)
-ENABLE_LOGGING=true           # Default: "true" (true/false/1/0/yes/no)
-```
-
-### Development Setup
-```bash
-# Copy example environment file and customize
+# 1. Copy example environment file
 cp .env.example .env
-# Edit .env with your database credentials
 
-# Run application (automatically loads .env)
+# 2. Edit .env with your settings
+vim .env  # or nano, code, etc.
+
+# 3. Run application (automatically loads .env)
 make run
 ```
 
-### Production Deployment
+Console output will show:
+```
+[CONFIG] Loading from .env file: /path/to/project/.env
+```
+
+### Production Deployment (Using Environment Variables)
+
 ```bash
-# Set environment variables (override any .env file)
+# Set environment variables (completely overrides .env file)
 export DATABASE_URL=postgresql://prod_user:pass@prod_host:5432/prod_db
+export DB_MAX_CONNECTIONS=50
+export SERVER_HOST=0.0.0.0
+export SERVER_PORT=8080
 export LOG_LEVEL=info
 export ENABLE_LOGGING=true
+export ENABLE_TELEMETRY=true
 
 # Run application
 ./album_example start
 ```
+
+Console output will show:
+```
+[CONFIG] Loading from environment variables
+```
+
+### etcd Configuration (Advanced)
+
+For centralized configuration management:
+
+```bash
+# Set etcd endpoint
+export ETCD_CONFIG_URL=http://etcd-server:2379/v2/keys/album-example/config
+
+# Application will attempt to fetch config from etcd
+# Falls back to .env if etcd is unavailable
+```
+
+Console output will show:
+```
+[CONFIG] Loading from etcd: http://etcd-server:2379/v2/keys/album-example/config
+```
+
+**Note**: etcd integration is a placeholder. Implement the HTTP client logic in `config/runtime.exs` when needed.
 
 ## Quick Start
 
@@ -194,26 +256,15 @@ mix test
 ./scripts/test-api.sh localhost:3000
 ```
 
-## Configuration
-
-The application uses environment variables:
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `DATABASE_URL` | PostgreSQL connection string | Required |
-| `SERVER_HOST`  | Server bind address | `localhost` |
-| `SERVER_PORT`  | Server port | `3000` |
-| `LOG_LEVEL`    | Log level (debug, info, warn, error) | `info` |
-| `ENABLE_LOGGING` | Enable/disable logging | `true` |
-| `ENABLE_TELEMETRY` | Enable VM and system monitoring | `true` |
-
 ## Project Structure
 
 ```
+├── config/
+│   ├── config.exs                    # Compile-time configuration
+│   └── runtime.exs                   # Runtime configuration (multi-source loader)
 ├── lib/
 │   └── album_example/
 │       ├── application.ex            # Application supervisor
-│       ├── config.exs                # Dynamic runtime configuration
 │       ├── database.ex               # Database connection pool (Postgrex)
 │       ├── telemetry.ex              # VM and system monitoring
 │       ├── router.ex                 # Main HTTP router
@@ -229,13 +280,15 @@ The application uses environment variables:
 │   └── seeds/
 │       └── 001_insert_albums.sql     # Sample data
 ├── k8s/                              # Kubernetes manifests
-├── scripts/                          # Helper scripts (start-with-env.sh, etc.)
+├── scripts/                          # Helper scripts
 ├── mix.exs                           # Project definition
 ├── mix.lock                          # Dependency lock file
 ├── .dockerignore                     # Docker ignore patterns
+├── .env                              # Local environment variables (gitignored)
 ├── .env.example                      # Environment template
-├── Dockerfile
-└── Makefile
+├── .gitignore                        # Git ignore patterns
+├── Dockerfile                        # Multi-stage container build
+└── Makefile                          # Development commands
 ```
 
 ## Notes

@@ -7,16 +7,13 @@ defmodule AlbumExample.Application do
 
   @impl true
   def start(_type, _args) do
-    # Load runtime configuration
-    config = AlbumExample.ConfigLoader.load_config()
-
     children = [
       # Start telemetry supervisor for monitoring
       AlbumExample.Telemetry,
       # Start the database connection pool
       AlbumExample.Database,
       # Start the HTTP endpoint
-      {Plug.Cowboy, scheme: :http, plug: AlbumExample.Router, options: cowboy_options(config)}
+      {Plug.Cowboy, scheme: :http, plug: AlbumExample.Router, options: cowboy_options()}
     ]
 
     # See https://hexdocs.pm/elixir/Supervisor.html
@@ -25,8 +22,9 @@ defmodule AlbumExample.Application do
     Supervisor.start_link(children, opts)
   end
 
-  defp cowboy_options(config) do
-    port = Map.get(config, :server_port, "3000") |> String.to_integer()
+  defp cowboy_options do
+    # Use Application.get_env which was set in runtime.exs
+    port = Application.get_env(:album_example, :server_port, 3000)
     [port: port]
   end
 end

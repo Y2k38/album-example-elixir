@@ -97,10 +97,7 @@ defmodule AlbumExample.Telemetry do
 
   # Check if telemetry is enabled
   defp telemetry_enabled?() do
-    case String.downcase(System.get_env("ENABLE_TELEMETRY", "true")) do
-      s when s in ["true", "1", "yes"] -> true
-      _ -> false
-    end
+    Application.get_env(:album_example, :enable_telemetry, true)
   end
 
   # Example function to dispatch custom metrics

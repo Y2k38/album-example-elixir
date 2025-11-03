@@ -13,12 +13,18 @@ defmodule AlbumExample.Database do
   end
 
   def init(_opts) do
-    # Parse DATABASE_URL - Postgrex requires individual parameters
-    database_url = System.get_env("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/album_example")
+    # Get database configuration from Application environment
+    # This is set in config/runtime.exs from .env, etcd, or environment variables
+    db_config = Application.get_env(:album_example, :database, [])
 
-    pool_opts = parse_database_url(database_url)
+    unless db_config != [] do
+      raise "Database configuration is missing! Please check config/runtime.exs"
+    end
 
-    Logger.info("Connecting to database: #{pool_opts[:hostname]}:#{pool_opts[:port]}/#{pool_opts[:database]}")
+    Logger.info("Connecting to database: #{db_config[:hostname]}:#{db_config[:port]}/#{db_config[:database]}")
+
+    # Merge pool name into configuration
+    pool_opts = Keyword.put(db_config, :name, @pool_name)
 
     case Postgrex.start_link(pool_opts) do
       {:ok, pid} ->
@@ -29,29 +35,6 @@ defmodule AlbumExample.Database do
         Logger.error("Failed to start database connection pool: #{inspect(reason)}")
         {:stop, reason}
     end
-  end
-
-  # Parse DATABASE_URL into individual Postgrex connection parameters
-  defp parse_database_url(url) do
-    uri = URI.parse(url)
-    [username, password] = if uri.userinfo do
-      String.split(uri.userinfo, ":", parts: 2)
-    else
-      ["postgres", ""]
-    end
-
-    [
-      name: @pool_name,
-      hostname: uri.host || "localhost",
-      port: uri.port || 5432,
-      username: username,
-      password: password,
-      database: String.trim_leading(uri.path || "/postgres", "/"),
-      pool_size: String.to_integer(System.get_env("DB_MAX_CONNECTIONS", "20")),
-      timeout: String.to_integer(System.get_env("DB_TIMEOUT_SECONDS", "5")) * 1000,
-      queue_target: 5000,
-      queue_interval: 1000
-    ]
   end
 
   def query(sql, params \\ []) do
